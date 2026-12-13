@@ -9,7 +9,7 @@ import PriceHistoryChart from "./PriceHistoryChart";
 import FlightModal from "./FlightModal";
 import { skyscannerUrl } from "@/lib/skyscanner";
 
-export type RouteKey = "nrt" | "kix" | "hrb" | "aat";
+export type RouteKey = "nrt" | "kix" | "hrb" | "aat" | "can";
 
 interface RouteConfig {
   key: RouteKey;
@@ -25,12 +25,13 @@ interface RouteConfig {
 }
 
 export default function RouteView({
-  nrtData, kixData, hrbData, aatData,
+  nrtData, kixData, hrbData, aatData, canData,
 }: {
   nrtData: FlightRecord[];
   kixData: FlightRecord[];
   hrbData: FlightRecord[];
   aatData: FlightRecord[];
+  canData: FlightRecord[];
 }) {
   const routes: RouteConfig[] = [
     {
@@ -70,6 +71,15 @@ export default function RouteView({
       skyscanner: { origin: "BKK", dest: "AAT" },
       data: aatData,
       accent: "#00695C", accentBg: "#DBF0EC", accentBorder: "#80CBC4",
+    },
+    {
+      key: "can",
+      label: "BKK → CAN",
+      sublabel: "กรุงเทพ → กว่างโจว",
+      meta: "บินตรง · 3 สายการบินถูกสุด | ส.ค.–ก.ย. 2027 | 5 วัน 4 คืน",
+      schedule: "01:00 ICT",
+      data: canData,
+      accent: "#E65100", accentBg: "#FFE9D6", accentBorder: "#FDBA74",
     },
   ];
 

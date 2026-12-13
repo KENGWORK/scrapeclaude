@@ -19,7 +19,7 @@ dashboard reads, both authenticate with the same service-account JSON.
 
 ### Scrapers
 
-`flight_core.py` is the shared engine; the four `*_monitor.py` files are thin
+`flight_core.py` is the shared engine; the five `*_monitor.py` files are thin
 route scripts that import it. Keep this split — `flight_core` holds everything
 that was once copy-pasted across routes:
 
@@ -42,8 +42,9 @@ Each route script supplies only what genuinely differs and nothing more:
 | BKK→KIX | `bkk_kix_monitor.py` | `BKKKIXPrices` (A:I) | one query/date `…nonstop`, top-N cheapest **direct** carriers | top-N table + 1-line chart |
 | BKK→HRB | `bkk_hrb_monitor.py` | `BKKHRBPrices` (A:I) | one query/date, top-N cheapest carriers (any airline) | top-N table + 1-line chart |
 | BKK→AAT | `bkk_aat_monitor.py` | `BKKAATPrices` (A:I) | one query/date, top-N cheapest carriers (any airline) | top-N table + 1-line chart |
+| BKK→CAN | `bkk_can_monitor.py` | `BKKCANPrices` (A:I) | one query/date `…nonstop`, top-N cheapest **direct** carriers (Aug 1–Sep 30 2027, 5d/4n) | top-N table + 1-line chart |
 
-The direct-only route (KIX) filters twice: the query appends `nonstop` (Google
+The direct-only routes (KIX, CAN) filters twice: the query appends `nonstop` (Google
 pre-filter) and `cheapest_direct_per_airline` drops any fare `iter_fares` tags
 with `stops >= 1`. `iter_fares` now yields a `stops` field (0 = nonstop, N, or
 `None` when the page text didn't expose it); `None` is kept — the URL filter is
@@ -63,7 +64,7 @@ common builder would be more complex than four. Don't merge them.
 
 Next.js 14 App Router. `app/page.tsx` server-fetches all four worksheets in
 parallel (`FlightPrices!A:I`, `BKKKIXPrices!A:I`, `BKKHRBPrices!A:I`,
-`BKKAATPrices!A:I`) and passes them to `components/RouteView.tsx` (sidebar +
+`BKKAATPrices!A:I`, `BKKCANPrices!A:I`) and passes them to `components/RouteView.tsx` (sidebar +
 content layout, modal on row "ดูราคา"). KIX/HRB/AAT render top-3 with
 dynamic carriers; NRT renders its three fixed carriers. Charts use `recharts`. `app/api/flights/` exposes the same
 data as a JSON route. Sheet reads are cached

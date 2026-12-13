@@ -40,11 +40,12 @@ async function fetchSheet(range: string): Promise<FlightRecord[]> {
 }
 
 export default async function HomePage() {
-  const [nrtData, kixData, hrbData, aatData] = await Promise.all([
+  const [nrtData, kixData, hrbData, aatData, canData] = await Promise.all([
     fetchSheet("FlightPrices!A:I"),
     fetchSheet("BKKKIXPrices!A:I"),
     fetchSheet("BKKHRBPrices!A:I"),
     fetchSheet("BKKAATPrices!A:I"),
+    fetchSheet("BKKCANPrices!A:I"),
   ]);
 
   return (
@@ -54,6 +55,7 @@ export default async function HomePage() {
         kixData={kixData}
         hrbData={hrbData}
         aatData={aatData}
+        canData={canData}
       />
     </main>
   );
