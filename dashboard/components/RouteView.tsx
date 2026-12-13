@@ -262,7 +262,7 @@ export default function RouteView({
 
               {/* Data table */}
               <SectionLabel icon={<Calendar size={13} />} title="ข้อมูลทั้งหมด" color={route.accent} />
-              <DataTable data={data} accentColor={route.accent} onViewDetail={setModalRecord} />
+              <DataTable data={data.filter((r) => r.scrape_date === latestScrape)} accentColor={route.accent} onViewDetail={setModalRecord} />
             </div>
           )}
         </main>
