@@ -33,9 +33,8 @@ HEADERS = ["scrape_date", "departure_date", "return_date", "airline",
 
 
 def build_q_url(dep: date, ret: date) -> str:
-    q = (f"Flights to {DEST} from {ORIGIN} "
-         f"on {dep.isoformat()} through {ret.isoformat()} nonstop")
-    return core.gf_url(q)
+    # Structured tfs URL with max_stops=0 (free-text ?q= stopped returning results).
+    return core.gf_tfs_url(ORIGIN, DEST, dep, ret, max_stops=0)
 
 
 # ── Scraper ─────────────────────────────────────────────────────────────────

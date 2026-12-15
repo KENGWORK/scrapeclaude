@@ -31,6 +31,12 @@ that was once copy-pasted across routes:
   within the next ~12 lines. This is inherently brittle; if scraping breaks,
   suspect Google changed the page text/layout. `clean()` normalizes the U+202F /
   U+00A0 spaces Google uses.
+- `gf_url(query)` vs `gf_tfs_url(origin, dest, dep, ret, max_stops)` — **the
+  free-text `?q=` URL stopped returning results (Dec 2026: Google renders the
+  empty home page)**. `gf_tfs_url` builds the structured `/search?tfs=` URL
+  (base64 protobuf, round-trip/1 adult/economy). CAN uses it; NRT/KIX/HRB/AAT
+  still use `?q=` and will need switching before they're re-enabled (NRT's
+  per-airline filter would need the protobuf airlines field).
 - `open_sheet`, `send_email` — Sheets auth + SMTP. Uses gspread ≥6, whose
   `Worksheet.update` takes `(values, range_name)` order — pass them as keywords.
 

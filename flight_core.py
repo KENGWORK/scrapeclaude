@@ -9,6 +9,7 @@ and supply only their own query / airline-selection / presentation.
 """
 
 import asyncio
+import base64
 import json
 import os
 import random
@@ -57,6 +58,48 @@ def clean(s: str) -> str:
 def gf_url(query: str) -> str:
     return ("https://www.google.com/travel/flights?q="
             + urllib.parse.quote(query) + "&hl=en-US&curr=THB&gl=TH")
+
+
+# Google Flights' structured search URL: `tfs` is a base64 protobuf. Since late
+# 2026 the free-text `?q=` form (gf_url) often renders the empty home page
+# instead of results; `tfs` is what the site itself uses and still works.
+# Field numbers: leg{2 date, 5 max_stops, 13 from{2 code}, 14 to{2 code}},
+# root{3 legs, 8 passenger (1=adult), 9 seat (1=economy), 19 trip (1=round)}.
+
+def _pb_varint(n: int) -> bytes:
+    out = bytearray()
+    while True:
+        b, n = n & 0x7F, n >> 7
+        out.append(b | 0x80 if n else b)
+        if not n:
+            return bytes(out)
+
+
+def _pb_bytes(num: int, data: bytes) -> bytes:
+    return _pb_varint((num << 3) | 2) + _pb_varint(len(data)) + data
+
+
+def _pb_int(num: int, v: int) -> bytes:
+    return _pb_varint(num << 3) + _pb_varint(v)
+
+
+def _tfs_leg(day, frm: str, to: str, max_stops: int | None) -> bytes:
+    b = _pb_bytes(2, day.isoformat().encode())
+    if max_stops is not None:
+        b += _pb_int(5, max_stops)
+    return (b + _pb_bytes(13, _pb_bytes(2, frm.encode()))
+              + _pb_bytes(14, _pb_bytes(2, to.encode())))
+
+
+def gf_tfs_url(origin: str, dest: str, dep, ret,
+               max_stops: int | None = None) -> str:
+    """Round-trip, 1 adult, economy search URL. max_stops=0 → nonstop only."""
+    msg = (_pb_bytes(3, _tfs_leg(dep, origin, dest, max_stops))
+           + _pb_bytes(3, _tfs_leg(ret, dest, origin, max_stops))
+           + _pb_int(8, 1) + _pb_int(9, 1) + _pb_int(19, 1))
+    tfs = base64.urlsafe_b64encode(msg).decode().rstrip("=")
+    return (f"https://www.google.com/travel/flights/search?tfs={tfs}"
+            "&hl=en-US&curr=THB&gl=TH")
 
 
 def skyscanner_url(origin: str, dest: str, dep, ret) -> str:
