@@ -11,6 +11,7 @@ Engine   : flight_core (scrape + sheets + email shared across routes)
 import asyncio
 import io
 import random
+import time
 from datetime import date, timedelta, datetime
 
 import matplotlib
@@ -24,6 +25,9 @@ START_DATE  = date(2027, 8, 1)
 END_DATE    = date(2027, 9, 30)
 STAY_NIGHTS = 4
 TOP_N       = 3
+# Stop scraping after this many seconds so rows/email still go out before the
+# workflow's job timeout (CAPTCHA backoff can stretch a run to ~2h).
+SCRAPE_DEADLINE_S = 150 * 60
 
 ORIGIN, DEST = "BKK", "CAN"
 RECIPIENTS = "kenglao2903@hotmail.com"
@@ -186,7 +190,11 @@ async def run(browser):
     scrape_dt = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     cur, date_idx = START_DATE, 0
+    t0 = time.monotonic()
     while cur <= END_DATE:
+        if time.monotonic() - t0 > SCRAPE_DEADLINE_S:
+            print(f"deadline reached, stopping before {cur}")
+            break
         ret = cur + timedelta(days=STAY_NIGHTS)
         print(f"Scraping {cur} ...", end=" ", flush=True)
         ranked = await scrape_date(browser, cur)
