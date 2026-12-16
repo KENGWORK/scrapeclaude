@@ -57,7 +57,8 @@ async function fetchSheet(range: string): Promise<FlightRecord[]> {
         gf_link:        obj.gf_link,
       };
     }));
-  } catch {
+  } catch (err) {
+    console.error(`fetchSheet(${range}) failed:`, err instanceof Error ? err.message : err);
     return [];
   }
 }
