@@ -86,6 +86,9 @@ Vercel):
 - `GMAIL_USER`, `GMAIL_APP_PASSWORD` — Gmail SMTP sender (app password, not login).
 - `GOOGLE_SERVICE_ACCOUNT_JSON` — service-account credentials, raw JSON.
 - `GOOGLE_SHEET_ID` — the one spreadsheet holding all four worksheets.
+- Optional `LINE_CHANNEL_ACCESS_TOKEN` + `LINE_TO` (comma-separated user/group IDs)
+  — LINE Messaging API push via `flight_core.send_line`; skipped when unset.
+  Only CAN sends LINE so far. (LINE Notify is dead since 2025; don't use it.)
 
 ## Commands
 

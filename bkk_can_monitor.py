@@ -32,6 +32,7 @@ SCRAPE_DEADLINE_S = 150 * 60
 ORIGIN, DEST = "BKK", "CAN"
 RECIPIENTS = "kenglao2903@hotmail.com"
 SHEET_NAME = "BKKCANPrices"
+DASHBOARD_URL = "https://scrapeclaude-5wxr.vercel.app"
 HEADERS = ["scrape_date", "departure_date", "return_date", "airline",
            "price_thb", "dep_time", "arr_time", "duration", "gf_link"]
 
@@ -182,6 +183,26 @@ def build_chart_png(all_results: dict[date, list]) -> bytes | None:
     return buf.getvalue()
 
 
+def build_line_text(all_results: dict[date, list], top_days: int = 5) -> str:
+    """Short plain-text summary for LINE: best deal + cheapest departure days."""
+    head = (f"✈️ BKK→CAN บินตรง ไป-กลับ {STAY_NIGHTS + 1} วัน {STAY_NIGHTS} คืน\n"
+            f"ข้อมูล {datetime.now().strftime('%d/%m/%Y %H:%M')}")
+    best = find_best(all_results)
+    if not best:
+        return head + "\n\nวันนี้ดึงราคาไม่ได้เลย\n" + DASHBOARD_URL
+    days = sorted(((dep, r[0]) for dep, r in all_results.items() if r),
+                  key=lambda x: x[1][1]["price"])[:top_days]
+    lines = [f"{i}. {dep.strftime('%a %d %b')} ฿{info['price']:,} {airline}"
+             for i, (dep, (airline, info)) in enumerate(days, 1)]
+    got = sum(1 for r in all_results.values() if r)
+    return (f"{head}\n\n🏆 ถูกสุด ฿{best['price']:,} ({best['airline']})\n"
+            f"ออก {best['dep_date'].strftime('%a %d %b %Y')} → "
+            f"กลับ {best['ret_date'].strftime('%a %d %b %Y')}\n"
+            f"{best['gf_link']}\n\n"
+            f"วันออกที่ถูกสุด {len(lines)} อันดับ:\n" + "\n".join(lines) +
+            f"\n\n(ได้ราคา {got}/{len(all_results)} วัน)\nดูทั้งหมด: {DASHBOARD_URL}")
+
+
 # ── Main ────────────────────────────────────────────────────────────────────
 
 async def run(browser):
@@ -237,6 +258,11 @@ async def main():
                         chart_png=build_chart_png(all_results))
     except Exception as exc:
         print(f"Email failed (data still saved): {exc}")
+
+    try:
+        core.send_line(build_line_text(all_results))
+    except Exception as exc:
+        print(f"LINE failed (data still saved): {exc}")
 
 
 if __name__ == "__main__":

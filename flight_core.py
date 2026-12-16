@@ -16,6 +16,7 @@ import random
 import re
 import smtplib
 import urllib.parse
+import urllib.request
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -31,6 +32,10 @@ GMAIL_USER         = os.environ["GMAIL_USER"]
 GMAIL_APP_PASSWORD = os.environ["GMAIL_APP_PASSWORD"]
 GOOGLE_SERVICE_ACCOUNT_JSON = os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]
 GOOGLE_SHEET_ID             = os.environ["GOOGLE_SHEET_ID"]
+# Optional: LINE Messaging API push (LINE Notify was shut down in 2025).
+# LINE_TO = comma-separated user/group IDs. Unset -> LINE is skipped.
+LINE_CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
+LINE_TO                   = os.environ.get("LINE_TO", "")
 
 USER_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
@@ -255,6 +260,25 @@ def open_sheet(sheet_name: str, headers: list[str],
         ws.update(values=[headers], range_name=f"A1:{end_col}1")
         print("Sheet headers created")
     return ws
+
+
+# ── LINE ────────────────────────────────────────────────────────────────────
+
+def send_line(text: str) -> None:
+    """Push a text message via the LINE Messaging API to each ID in LINE_TO."""
+    targets = [t.strip() for t in LINE_TO.split(",") if t.strip()]
+    if not (LINE_CHANNEL_ACCESS_TOKEN and targets):
+        print("LINE not configured (LINE_CHANNEL_ACCESS_TOKEN / LINE_TO), skipped")
+        return
+    for to in targets:
+        body = json.dumps({"to": to, "messages": [
+            {"type": "text", "text": text[:5000]}]}).encode()
+        req = urllib.request.Request(
+            "https://api.line.me/v2/bot/message/push", data=body, method="POST",
+            headers={"Content-Type": "application/json",
+                     "Authorization": f"Bearer {LINE_CHANNEL_ACCESS_TOKEN}"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            print(f"LINE sent -> {to[:6]}… (HTTP {resp.status})")
 
 
 # ── Email ───────────────────────────────────────────────────────────────────
